@@ -137,7 +137,7 @@ export async function onRequest({ request, env }) {
   const requestInit = {
     method: request.method,
     headers,
-    redirect: 'error',
+    redirect: 'manual',
   };
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     const declaredLength = Number(request.headers.get('content-length') || 0);
