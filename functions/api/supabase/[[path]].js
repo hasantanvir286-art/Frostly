@@ -1,5 +1,10 @@
 const DEFAULT_SUPABASE_URL = 'https://ipezhryryolmebgzploa.supabase.co';
 const ALLOWED_PREFIXES = ['/rest/v1', '/storage/v1'];
+const UPSTREAM_REQUEST_HEADERS = [
+  'accept', 'accept-profile', 'apikey', 'authorization', 'cache-control',
+  'content-profile', 'content-range', 'content-type', 'if-match', 'if-none-match',
+  'prefer', 'range', 'x-client-info', 'x-supabase-api-version', 'x-upsert',
+];
 const MAX_REQUEST_BYTES = 6 * 1024 * 1024;
 let trafficGuardWarningLogged = false;
 const IMAGE_BUCKET_LIMITS = new Map([
@@ -124,12 +129,11 @@ export async function onRequest({ request, env }) {
   }
 
   const target = new URL(`${path}${incoming.search}`, upstream.origin);
-  const headers = new Headers(request.headers);
-  headers.delete('host');
-  headers.delete('content-length');
-  headers.delete('cookie');
-  headers.delete('origin');
-  headers.delete('referer');
+  const headers = new Headers();
+  for (const name of UPSTREAM_REQUEST_HEADERS) {
+    const value = request.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
   const requestInit = {
     method: request.method,
     headers,
