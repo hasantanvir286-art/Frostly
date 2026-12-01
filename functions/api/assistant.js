@@ -3,6 +3,8 @@
 const ALLOWED_ORIGIN_RULES = [
   { origin: 'https://frostly-400.pages.dev' },
   { hostnameSuffix: '.frostly-400.pages.dev', protocol: 'https:' },
+  { origin: 'https://nawrahkitchen.com' },
+  { origin: 'https://www.nawrahkitchen.com' },
   { origin: 'https://YOUR_CUSTOM_DOMAIN' }, // Replace with the exact origin, if you use one.
 ];
 
