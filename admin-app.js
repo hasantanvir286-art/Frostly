@@ -131,6 +131,25 @@
       await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
     }
   }
+  async function snapshotProductImage(file){
+    if(!file||file.size>5242880)throw new Error(copy.invalidImage);
+    let bitmap;
+    try{
+      const sourceType=await detectImageMime(file);
+      if(!sourceType)throw new Error(copy.invalidImage);
+      bitmap=await createImageBitmap(new Blob([await file.arrayBuffer()],{type:sourceType}));
+      const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height)),width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+      const canvas=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(width,height):Object.assign(document.createElement('canvas'),{width,height});
+      const context=canvas.getContext('2d');if(!context)throw new Error(copy.invalidImage);
+      context.fillStyle='#ffffff';context.fillRect(0,0,width,height);context.drawImage(bitmap,0,0,width,height);
+      const jpeg=canvas.convertToBlob?await canvas.convertToBlob({type:'image/jpeg',quality:.88}):await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error(copy.invalidImage)),'image/jpeg',.88));
+      if(!jpeg||jpeg.size>5242880)throw new Error(copy.invalidImage);
+      return jpeg;
+    }catch(error){
+      if(error?.message===copy.invalidImage)throw error;
+      throw new Error(bn?'ছবিটি পড়া যায়নি। আবার JPG, PNG বা WebP ছবি নির্বাচন করুন।':'Could not process that image. Please choose a valid JPG, PNG, or WebP file again.');
+    }finally{bitmap?.close?.()}
+  }
   async function saveProduct(e){
     e.preventDefault();
     const f=e.currentTarget,d=new FormData(f),id=d.get('id'),nameEn=String(d.get('name_en')).trim(),sku=String(d.get('sku')).trim(),priceBdt=Number(d.get('price_bdt')),compareAtRaw=String(d.get('compare_at_bdt')||'').trim(),compareAtBdt=compareAtRaw?Number(compareAtRaw):null,file=$('#productImageFile').files?.[0];
@@ -142,7 +161,7 @@
     button.disabled=true;button.textContent=bn?'সংরক্ষণ হচ্ছে…':'Saving…';
     try{
       if(file){
-        const ext=fileType==='image/png'?'png':fileType==='image/webp'?'webp':'jpg',path=`products/${crypto.randomUUID()}.${ext}`,{error:uploadError}=await sb.storage.from('frostly-products').upload(path,file,{contentType:fileType,cacheControl:'3600',upsert:false});
+        const productImage=await snapshotProductImage(file),path=`products/${crypto.randomUUID()}.jpg`,{error:uploadError}=await sb.storage.from('frostly-products').upload(path,productImage,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});
         if(uploadError)throw uploadError;
         imageUrl=sb.storage.from('frostly-products').getPublicUrl(path).data.publicUrl;
       }
