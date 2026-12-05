@@ -161,7 +161,7 @@
     button.disabled=true;button.textContent=bn?'সংরক্ষণ হচ্ছে…':'Saving…';
     try{
       if(file){
-        const productImage=await snapshotProductImage(file),path=`products/${crypto.randomUUID()}.jpg`,{error:uploadError}=await sb.storage.from('frostly-products').upload(path,productImage,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});
+        const productImage=await snapshotProductImage(file),productImageBytes=new Uint8Array(await productImage.arrayBuffer()),path=`products/${crypto.randomUUID()}.jpg`,{error:uploadError}=await sb.storage.from('frostly-products').upload(path,productImageBytes,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});
         if(uploadError)throw uploadError;
         imageUrl=sb.storage.from('frostly-products').getPublicUrl(path).data.publicUrl;
       }
