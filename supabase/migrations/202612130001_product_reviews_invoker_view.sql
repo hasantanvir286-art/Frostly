@@ -3,8 +3,14 @@
 -- the storefront; signed-in users retain the existing owner-only table policy.
 begin;
 
+revoke select on public.product_reviews from PUBLIC, anon, authenticated;
+revoke select (id, product_id, user_id, order_id, rating, review_text, created_at)
+  on public.product_reviews from PUBLIC, anon, authenticated;
+
 grant select (product_id, rating, review_text, created_at)
   on public.product_reviews to anon;
+grant select (id, product_id, user_id, order_id, rating, review_text, created_at)
+  on public.product_reviews to authenticated;
 
 drop policy if exists product_reviews_public_read on public.product_reviews;
 create policy product_reviews_public_read on public.product_reviews
